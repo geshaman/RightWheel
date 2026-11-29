@@ -78,7 +78,7 @@ namespace RightWheel.API.Controllers
 
             await using var tx = await _db.Database.BeginTransactionAsync();
             var affected = await _db.Orders
-                     .Where(o => o.Id == id && o.Status == Status.Pending)
+                     .Where(o => o.Id == id && (o.Status == Status.Pending || o.Status == Status.Confirmed))
                      .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, Status.Canceled));
             if (affected == 0) return Conflict(new { message = "Заявку нельзя отменить, т.к. она уже подтверждена, обработана или отменена." });
             foreach (var item in order.Items)
