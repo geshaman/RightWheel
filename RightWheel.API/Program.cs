@@ -25,12 +25,16 @@ var app = builder.Build();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-/*using (var scope = app.Services.CreateScope())
+using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    var applied = await db.Database.GetAppliedMigrationsAsync();
+    var pending = await db.Database.GetPendingMigrationsAsync();
+    Console.WriteLine("APPLIED: " + string.Join(", ", applied));
+    Console.WriteLine("PENDING: " + string.Join(", ", pending));
     await db.Database.MigrateAsync();
 }
-*/
+
 app.MapGet("/health", async (AppDbContext db) =>
 {
     var ok = await db.Database.CanConnectAsync();
