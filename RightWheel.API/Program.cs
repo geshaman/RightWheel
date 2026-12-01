@@ -1,5 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using RightWheel.API.BackgroundJobs;
+using RightWheel.Application.Repositories;
+using RightWheel.Application.Services;
 using RightWheel.Infrastructure;
+using RightWheel.Infrastructure.Repositories;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,8 +20,9 @@ builder.Services
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(
     builder.Configuration.GetConnectionString("DefaultConnection")
 ));
-
-builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddScoped<IOrderRepository, OrderRepository>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddHostedService<OrderExpirationService>(); builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
