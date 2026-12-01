@@ -1,5 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RightWheel.Application.DTO.Request;
+using RightWheel.Domain.Models;
 using RightWheel.Infrastructure;
 
 namespace RightWheel.API.Controllers
@@ -13,16 +15,39 @@ namespace RightWheel.API.Controllers
         public PartsController(AppDbContext db) => _db = db;
 
         [HttpGet]
-        public async Task<IActionResult> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        public async Task<IActionResult> GetAll([FromQuery] PartsQuery partsQuery)
         {
-            if (pageSize > 50 || page < 1 || pageSize <= 0) return BadRequest();
             var query = _db.Parts
                 .AsNoTracking()
                 .Where(p => p.Quantity > 0);
+            if (!string.IsNullOrWhiteSpace(partsQuery.Name))
+            {
+                query = query.Where(p => EF.Functions.ILike(p.Name, $"%{partsQuery.Name}%"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(partsQuery.Brand) || !string.IsNullOrWhiteSpace(partsQuery.Model))
+            {
+                query = query.Where(p => p.Cars.Any(c =>
+                    (string.IsNullOrWhiteSpace(partsQuery.Brand) || c.Brand == partsQuery.Brand) &&
+                    (string.IsNullOrWhiteSpace(partsQuery.Model) || c.Model == partsQuery.Model)));
+            }
+
+            if (partsQuery.CategoryId != null)
+            {
+                query = query.Where(p => p.Categories.Any(c => c.Id == partsQuery.CategoryId || c.ParentCategoryId == partsQuery.CategoryId));
+            }
+
             var total = await query.CountAsync();
+
+            query = partsQuery.SortType switch
+            {
+                SortType.SortDesc => query.OrderByDescending(p => p.Price).ThenBy(p => p.Id),
+                _ => query.OrderBy(p => p.Price).ThenBy(p => p.Id)
+            };
+
             var items = await query
-                .OrderBy(p => p.Name)
-                .ThenBy(p => p.Id)
+                .Skip((partsQuery.Page - 1) * partsQuery.PageSize)
+                .Take(partsQuery.PageSize)
                 .Select(p => new
                 {
                     p.Id,
@@ -52,8 +77,6 @@ namespace RightWheel.API.Controllers
                         })
                         .ToList()
                 })
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
                 .ToListAsync();
             return Ok(new {items, total});
         }
@@ -83,15 +106,6 @@ namespace RightWheel.API.Controllers
                             c.ParentCategoryId
                         })
                         .ToList(),
-                    Cars = p.Cars
-                        .Select(c => new
-                        {
-                            c.Id,
-                            c.Brand,
-                            c.Model,
-                            c.Engine,
-                        })
-                        .ToList()
                 })
                 .FirstOrDefaultAsync();
             if (part is null) return NotFound();
