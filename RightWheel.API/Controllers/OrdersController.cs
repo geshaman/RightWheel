@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using RightWheel.Application.DTO.Request;
+using RightWheel.Application.Services;
 using RightWheel.Domain.Models;
 using RightWheel.Infrastructure;
 
@@ -11,9 +12,10 @@ namespace RightWheel.API.Controllers
     public class OrdersController : ControllerBase
     {
         private readonly AppDbContext _db;
-
-        public OrdersController(AppDbContext db) {
+        private readonly IOrderService _orderService;
+        public OrdersController(AppDbContext db, IOrderService orderService) {
             _db = db;
+            _orderService = orderService;
         }
 
         [HttpPost]
@@ -67,28 +69,9 @@ namespace RightWheel.API.Controllers
         }
 
         [HttpDelete("{id:long}")]
-        public async Task<IActionResult> CancelOrder(long id)
+        public async Task<IActionResult> CancelOrder(long id, CancellationToken ct)
         {
-            var order = await _db.Orders
-                .AsNoTracking()
-                .Where(o => o.Id == id)
-                .Include(o => o.Items)
-                .FirstOrDefaultAsync();
-            if (order is null) return NotFound();
-
-            await using var tx = await _db.Database.BeginTransactionAsync();
-            var affected = await _db.Orders
-                     .Where(o => o.Id == id && (o.Status == Status.Pending || o.Status == Status.Confirmed))
-                     .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, Status.Canceled));
-            if (affected == 0) return Conflict(new { message = "Заявку нельзя отменить, т.к. она уже подтверждена, обработана или отменена." });
-            foreach (var item in order.Items)
-            {   
-                await _db.Parts
-                    .Where(p => p.Id == item.PartId)
-                    .ExecuteUpdateAsync(s => s.SetProperty(p => p.Quantity, p => p.Quantity + item.PartQuantity));
-            }
-
-            await tx.CommitAsync();
+            await _orderService.CancelOrderAsync(id, ct);
             return NoContent();
         }
     }
