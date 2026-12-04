@@ -24,19 +24,25 @@ builder.Services.AddScoped<IOrderRepository, OrderRepository>();
 builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddHostedService<OrderExpirationService>(); builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("Frontend", policy =>
+    {
+        policy.WithOrigins("http://localhost:3000", "https://japancarpartweb.danielpchelincev123.workers.dev/")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
 var app = builder.Build();
 
 app.UseSwagger();
 app.UseSwaggerUI();
+app.UseCors("Frontend");
 
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    var applied = await db.Database.GetAppliedMigrationsAsync();
-    var pending = await db.Database.GetPendingMigrationsAsync();
-    Console.WriteLine("APPLIED: " + string.Join(", ", applied));
-    Console.WriteLine("PENDING: " + string.Join(", ", pending));
     await db.Database.MigrateAsync();
 }
 
