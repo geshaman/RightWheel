@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace RightWheel.Application.DTO.Request
 {
-    public class OrderRequest
+    public class CreateOrderRequest
     {
         [Required]
         public string ClientPhoneNumber { get; set; }
