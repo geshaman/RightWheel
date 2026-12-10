@@ -8,15 +8,13 @@ namespace RightWheel.Application.Services
         private static readonly Status[] CancellableStatuses = { Status.Pending, Status.Confirmed };
 
         private readonly IOrderRepository _orders;
-        
+
         public OrderService(IOrderRepository orders) => _orders = orders;
-
-
 
         public async Task CancelOrderAsync(long id, CancellationToken ct = default)
         {
             var ok = await _orders.TryCancelAsync(id, CancellableStatuses, ct);
-            if (!ok) throw new Exception(); // TODO: класс кастомных исключенй
+            if (!ok) throw new KeyNotFoundException(); // TODO: класс кастомных исключенй
         }
 
         public async Task<int> CancelExpiredOrdersAsync(CancellationToken ct)
