@@ -8,6 +8,6 @@
 
         public long? ParentCategoryId { get; set; }
 
-        public Category ParentCategory { get; set; }
+        public Category? ParentCategory { get; set; }
     }
 }
