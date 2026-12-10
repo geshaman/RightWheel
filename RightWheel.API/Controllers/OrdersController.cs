@@ -20,7 +20,7 @@ namespace RightWheel.API.Controllers
 
         [HttpPost]
         public async Task<IActionResult> CreateOrder(
-            [FromBody] OrderRequest request)
+            [FromBody] CreateOrderRequest request)
         {
             var requested = request.Items
                 .GroupBy(i => i.PartId)
@@ -73,6 +73,34 @@ namespace RightWheel.API.Controllers
         {
             await _orderService.CancelOrderAsync(id, ct);
             return NoContent();
+        }
+
+        [HttpPut("{id:long}")]
+        public async Task<IActionResult> ChangeOrderStatus(long id, CancellationToken ct, Status status)
+        {
+            var availableStatuses = new List<Status> { Status.Pending, Status.Confirmed, Status.Canceled, Status.Processed };
+            if (!availableStatuses.Contains(status)) return BadRequest();
+            var order = await _db.Orders
+                .FirstOrDefaultAsync(o => o.Id == id, ct);
+            if (order == null) return NotFound();
+            if (order.Status == Status.Processed) return Conflict(new { message = "Невозможно изменить статус уже обработанной заявки"});
+            if (status == Status.Canceled)
+            {
+                try
+                {
+                    await _orderService.CancelOrderAsync(id, ct);
+                }
+                catch (Exception ex)
+                {
+                    return NotFound();
+                }
+            }
+            else
+            {
+                order.Status = status;
+            }
+            await _db.SaveChangesAsync(ct);
+            return Ok(id);
         }
     }
 }
