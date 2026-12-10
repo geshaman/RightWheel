@@ -32,7 +32,11 @@ namespace RightWheel.Infrastructure.Repositories
             var affected = await _db.Orders
                      .Where(o => o.Id == id && cancellableStatuses.Contains(o.Status))
                      .ExecuteUpdateAsync(s => s.SetProperty(o => o.Status, Status.Canceled), ct);
-            if (affected == 0) return false;
+            if (affected == 0)
+            {
+                await tx.RollbackAsync();
+                return false;
+            }
             foreach (var item in order.Items)
             {
                 await _db.Parts
