@@ -114,6 +114,8 @@ namespace RightWheel.API.Controllers
                             c.ParentCategoryId
                         })
                         .ToList(),
+                    Cars = p.Cars
+                        .ToList()
                 })
                 .FirstOrDefaultAsync();
             if (part is null) return NotFound();
